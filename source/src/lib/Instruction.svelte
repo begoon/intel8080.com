@@ -7,7 +7,9 @@
     let [opcode, mnemonic, operands, tags, cycles, mask] =
         instruction.split(",");
     let [operad1, operad2] = operands.split("|");
-    tags = tags.split("|");
+    tags = tags.split("|").filter(Boolean);
+    const mainTag = tags.find((tag) => tag !== "undocumented") ?? tags[0];
+    const mixedUndocumented = tags.includes("undocumented") && tags.length > 1;
 
     mask = mask || masks[mnemonic];
 
@@ -67,7 +69,7 @@
     };
 </script>
 
-<tr class="border-1">
+<tr class="border-1" data-tag={mainTag} class:mixed-undocumented={mixedUndocumented}>
     <td class="pl-2">
         {opcode}
     </td>
@@ -105,6 +107,30 @@
 </tr>
 
 <style>
+    tr[data-tag="branching"] {
+        background-color: rgb(59 130 246 / 8%);
+    }
+
+    tr[data-tag="stack"] {
+        background-color: rgb(168 85 247 / 8%);
+    }
+
+    tr[data-tag="io"] {
+        background-color: rgb(16 185 129 / 8%);
+    }
+
+    tr[data-tag="interrupt"] {
+        background-color: rgb(245 158 11 / 10%);
+    }
+
+    tr[data-tag="undocumented"] {
+        background-color: rgb(239 68 68 / 8%);
+    }
+
+    tr.mixed-undocumented {
+        border: 1px solid rgb(220 80 80 / 55%);
+    }
+
     td {
         vertical-align: top;
     }
