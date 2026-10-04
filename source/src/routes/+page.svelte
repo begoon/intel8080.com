@@ -2,6 +2,7 @@
     import { extra, flags, instructions, masks } from "#lib/assets/opcodes.js";
     import Instruction from "#lib/Instruction.svelte";
     import { sortInstructions } from "#lib/sort-instructions.js";
+    import { createInstructionSearch } from "#lib/search-instructions.js";
 
     import { version } from "$app/env";
     import { onMount } from "svelte";
@@ -11,7 +12,9 @@
     let sortColumn = $state(null);
     let sortDirection = $state(1);
 
-    let sortedInstructions = $derived(sortInstructions(instructions, sortColumn, sortDirection));
+    const searchInstructions = createInstructionSearch(instructions, masks, flags);
+    let filteredInstructions = $derived(searchInstructions(filter));
+    let sortedInstructions = $derived(sortInstructions(filteredInstructions, sortColumn, sortDirection));
 
     const sortBy = (column) => {
         if (sortColumn !== column) {
@@ -29,75 +32,58 @@
         column === activeColumn ? (direction === 1 ? "ascending" : "descending") : "none";
 
     onMount(() => inputEl.focus());
-
-    const normalize = (value, { sep }) =>
-        value
-            .toLowerCase()
-            .split(sep)
-            .filter((x) => x.trim());
-
-    const visible = (instruction) => {
-        if (!filter) return true;
-        const words = normalize(filter, { sep: " " });
-        const parts = normalize(instruction, { sep: "," });
-        for (const word of words) {
-            let good = false;
-            for (const part of parts) {
-                if (word.startsWith("-")) {
-                    if (word.length > 1 && part.includes(word.substring(1))) {
-                        return false;
-                    }
-                    good = true;
-                } else {
-                    if (part.includes(word)) good = true;
-                }
-            }
-            if (!good) return false;
-        }
-        return true;
-    };
 </script>
 
 <div class="absolute top-4 left-4 right-4 text-left">
     <p class="text-lg font-bold">Intel 8080 / КР580 instructions</p>
-    <div>Enter keywords to filter (use '-' to negate), for example, "mov c" or "inx -23".</div>
+    <div id="search-help">Search keywords or an instruction such as <code>mov b,c</code>. Use <code>-</code> to exclude, or narrow a field: <code>mov -arg:m</code>.</div>
+    <details class="mb-2">
+        <summary class="cursor-pointer">Search examples</summary>
+        <p>Terms are combined with AND and ignore case. Plain keywords match part of any searchable field; field filters match exact values.</p>
+        <p><code>opcode:80</code> or <code>0x80</code> · <code>mnemonic:mov arg:a</code> · <code>arg1:b arg2:c</code> · <code>cycles:10</code> · <code>tag:branching -tag:undocumented</code></p>
+        <p><code>mask:10ooorrr</code> · <code>flags:z flags:c</code> · <code>dec:128</code> · <code>bin:10000000</code> or <code>0b10000000</code></p>
+        <p>Opcodes use hexadecimal. Cycles match either conditional timing; <code>cycles:11/17</code> matches the pair. Flags match affected flags.</p>
+    </details>
     <input
         bind:this={inputEl}
         bind:value={filter}
         placeholder="filter..."
-        class="border-2 border-slate-200 mb-4 w-full"
+        aria-label="Search instructions"
+        aria-describedby="search-help"
+        class="border-2 border-slate-200 mb-2 w-full"
     />
-    {#key filter}
-        <table class="table-auto border-collapse">
-            <thead>
-                <tr>
-                    <th aria-sort={sortState("opcode", sortColumn, sortDirection)}>
-                        <button class="sort-button" onclick={() => sortBy("opcode")}>Opcode <span aria-hidden="true">{sortColumn === "opcode" ? (sortDirection === 1 ? "▲" : "▼") : "↕"}</span></button>
-                    </th>
-                    <th></th>
-                    <th></th>
-                    <th class="pl-2" aria-sort={sortState("mnemonic", sortColumn, sortDirection)}>
-                        <button class="sort-button" onclick={() => sortBy("mnemonic")}>Mnemonic <span aria-hidden="true">{sortColumn === "mnemonic" ? (sortDirection === 1 ? "▲" : "▼") : "↕"}</span></button>
-                    </th>
-                    <th class="pl-2">Argument 1</th>
-                    <th class="pl-2">Argument 2</th>
-                    <th class="pl-4" aria-sort={sortState("cycles", sortColumn, sortDirection)}>
-                        <button class="sort-button" onclick={() => sortBy("cycles")}>Cycles <span aria-hidden="true">{sortColumn === "cycles" ? (sortDirection === 1 ? "▲" : "▼") : "↕"}</span></button>
-                    </th>
-                    <th class="pl-4 cursor-help" title="Hovering on the mask shows register, condition, and operation information.">Mask</th>
-                    <th class="pl-4">Flags</th>
-                    <th class="pl-2" aria-sort={sortState("tags", sortColumn, sortDirection)}>
-                        <button class="sort-button" onclick={() => sortBy("tags")}>Tags <span aria-hidden="true">{sortColumn === "tags" ? (sortDirection === 1 ? "▲" : "▼") : "↕"}</span></button>
-                    </th>
-                </tr>
-            </thead>
+    <p class="mb-2" role="status">{filteredInstructions.length} of {instructions.length} instructions</p>
+    <table class="table-auto border-collapse">
+        <thead>
+            <tr>
+                <th aria-sort={sortState("opcode", sortColumn, sortDirection)}>
+                    <button class="sort-button" onclick={() => sortBy("opcode")}>Opcode <span aria-hidden="true">{sortColumn === "opcode" ? (sortDirection === 1 ? "▲" : "▼") : "↕"}</span></button>
+                </th>
+                <th></th>
+                <th></th>
+                <th class="pl-2" aria-sort={sortState("mnemonic", sortColumn, sortDirection)}>
+                    <button class="sort-button" onclick={() => sortBy("mnemonic")}>Mnemonic <span aria-hidden="true">{sortColumn === "mnemonic" ? (sortDirection === 1 ? "▲" : "▼") : "↕"}</span></button>
+                </th>
+                <th class="pl-2">Argument 1</th>
+                <th class="pl-2">Argument 2</th>
+                <th class="pl-4" aria-sort={sortState("cycles", sortColumn, sortDirection)}>
+                    <button class="sort-button" onclick={() => sortBy("cycles")}>Cycles <span aria-hidden="true">{sortColumn === "cycles" ? (sortDirection === 1 ? "▲" : "▼") : "↕"}</span></button>
+                </th>
+                <th class="pl-4 cursor-help" title="Hovering on the mask shows register, condition, and operation information.">Mask</th>
+                <th class="pl-4">Flags</th>
+                <th class="pl-2" aria-sort={sortState("tags", sortColumn, sortDirection)}>
+                    <button class="sort-button" onclick={() => sortBy("tags")}>Tags <span aria-hidden="true">{sortColumn === "tags" ? (sortDirection === 1 ? "▲" : "▼") : "↕"}</span></button>
+                </th>
+            </tr>
+        </thead>
+        <tbody>
             {#each sortedInstructions as instruction (instruction)}
-                {#if visible(instruction)}
-                    <Instruction {instruction} {masks} {flags} extra={filter ? extra : null} />
-                {/if}
+                <Instruction {instruction} {masks} {flags} extra={filter.trim() ? extra : null} />
+            {:else}
+                <tr><td colspan="10" class="py-4">No matching instructions. Try fewer terms or clear the search.</td></tr>
             {/each}
-        </table>
-    {/key}
+        </tbody>
+    </table>
     <p class="pt-2">
         Copyright &copy; 2026 by <a href="https://github.com/begoon">Alexander Demin</a>
         |
@@ -108,6 +94,12 @@
 </div>
 
 <style>
+    code {
+        font-family: inherit;
+        color: #111;
+        background-color: #fff3b0;
+    }
+
     .sort-button {
         padding: 0;
         border: 0;
