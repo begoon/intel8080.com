@@ -1,12 +1,32 @@
 <script>
     import { extra, flags, instructions, masks } from "$lib/assets/opcodes.js";
     import Instruction from "$lib/Instruction.svelte";
+    import { sortInstructions } from "$lib/sort-instructions.js";
 
     import { version } from "$app/environment";
     import { onMount } from "svelte";
 
     let filter = "";
     let inputEl;
+    let sortColumn = null;
+    let sortDirection = 1;
+
+    $: sortedInstructions = sortInstructions(instructions, sortColumn, sortDirection);
+
+    const sortBy = (column) => {
+        if (sortColumn !== column) {
+            sortColumn = column;
+            sortDirection = 1;
+        } else if (sortDirection === 1) {
+            sortDirection = -1;
+        } else {
+            sortColumn = null;
+            sortDirection = 1;
+        }
+    };
+
+    const sortState = (column, activeColumn, direction) =>
+        column === activeColumn ? (direction === 1 ? "ascending" : "descending") : "none";
 
     onMount(() => inputEl.focus());
 
@@ -51,19 +71,27 @@
         <table class="table-auto border-collapse">
             <thead>
                 <tr>
-                    <th>Opcode</th>
+                    <th aria-sort={sortState("opcode", sortColumn, sortDirection)}>
+                        <button class="sort-button" onclick={() => sortBy("opcode")}>Opcode <span aria-hidden="true">{sortColumn === "opcode" ? (sortDirection === 1 ? "▲" : "▼") : "↕"}</span></button>
+                    </th>
                     <th></th>
                     <th></th>
-                    <th class="pl-2">Mnemonic</th>
+                    <th class="pl-2" aria-sort={sortState("mnemonic", sortColumn, sortDirection)}>
+                        <button class="sort-button" onclick={() => sortBy("mnemonic")}>Mnemonic <span aria-hidden="true">{sortColumn === "mnemonic" ? (sortDirection === 1 ? "▲" : "▼") : "↕"}</span></button>
+                    </th>
                     <th class="pl-2">Argument 1</th>
                     <th class="pl-2">Argument 2</th>
-                    <th class="pl-4">Cycles</th>
+                    <th class="pl-4" aria-sort={sortState("cycles", sortColumn, sortDirection)}>
+                        <button class="sort-button" onclick={() => sortBy("cycles")}>Cycles <span aria-hidden="true">{sortColumn === "cycles" ? (sortDirection === 1 ? "▲" : "▼") : "↕"}</span></button>
+                    </th>
                     <th class="pl-4 cursor-help" title="Hovering on the mask shows register, condition, and operation information.">Mask</th>
                     <th class="pl-4">Flags</th>
-                    <th class="pl-2">Tags</th>
+                    <th class="pl-2" aria-sort={sortState("tags", sortColumn, sortDirection)}>
+                        <button class="sort-button" onclick={() => sortBy("tags")}>Tags <span aria-hidden="true">{sortColumn === "tags" ? (sortDirection === 1 ? "▲" : "▼") : "↕"}</span></button>
+                    </th>
                 </tr>
             </thead>
-            {#each instructions as instruction}
+            {#each sortedInstructions as instruction (instruction)}
                 {#if visible(instruction)}
                     <Instruction {instruction} {masks} {flags} extra={filter ? extra : null} />
                 {/if}
@@ -78,6 +106,31 @@
         <a href="https://rk86.ru" rel="noreferrer" target="_blank">rk86.ru</a>
     </p>
 </div>
+
+<style>
+    .sort-button {
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+
+    .sort-button:hover {
+        text-decoration: underline;
+    }
+
+    .sort-button span {
+        display: inline-block;
+        width: 1.25em;
+        text-align: center;
+        font-size: 0.7em;
+        opacity: 0.6;
+    }
+</style>
 
 <div class="absolute top-2 right-2">
     <stripe-buy-button
