@@ -1,17 +1,14 @@
 <script>
-    export let instruction;
-    export let masks;
-    export let flags;
-    export let extra;
+    let { instruction, masks, flags, extra } = $props();
 
-    let [opcode, mnemonic, operands, tags, cycles, mask] =
-        instruction.split(",");
-    let [operad1, operad2] = operands.split("|");
-    tags = tags.split("|").filter(Boolean);
-    const mainTag = tags.find((tag) => tag !== "undocumented") ?? tags[0];
-    const mixedUndocumented = tags.includes("undocumented") && tags.length > 1;
+    let [opcode, mnemonic, operands, tagList, cycles, explicitMask] =
+        $derived(instruction.split(","));
+    let [operand1, operand2] = $derived(operands.split("|"));
+    let tags = $derived(tagList.split("|").filter(Boolean));
+    let mainTag = $derived(tags.find((tag) => tag !== "undocumented") ?? tags[0]);
+    let mixedUndocumented = $derived(tags.includes("undocumented") && tags.length > 1);
 
-    mask = mask || masks[mnemonic];
+    let mask = $derived(explicitMask || masks[mnemonic]);
 
     /**
      * @param {string} str
@@ -43,7 +40,7 @@
         }
         return colored;
     };
-    const maskHints = {
+    let maskHints = $derived({
         ooo: mask === "11ooo110"
             ? "000 (adi), 001 (aci), 010 (sui), 011 (sbi), 100 (ani), 101 (xri), 110 (ori), 111 (cpi)"
             : "000 (add), 001 (adc), 010 (sub), 011 (sbb), 100 (ana), 101 (xra), 110 (ora), 111 (cmp)",
@@ -59,7 +56,7 @@
         pp: "00 (bc), 01 (de), 10 (hl), 11 (psw)",
         rr: "00 (bc), 01 (de), 10 (hl), 11 (sp)",
         r: "0 (bc), 1 (de)",
-    };
+    });
     const parse_mask = (/** @type {string} */ mask) => {
         const tag = (/** @type {string} */ key, /** @type {string} */ hint) =>
             `<span class="cursor-help" title="${hint}">${key}</span>`;
@@ -80,8 +77,8 @@
         {@html binary(opcode)}
     </td>
     <td class="pl-2">{mnemonic}</td>
-    <td class="pl-2">{operad1 ?? ""}</td>
-    <td class="pl-2">{operad2 ?? ""}</td>
+    <td class="pl-2">{operand1 ?? ""}</td>
+    <td class="pl-2">{operand2 ?? ""}</td>
     <td class="pl-4">{cycles}</td>
     <td class="pl-4">
         {#if mask}

@@ -1,17 +1,17 @@
 <script>
-    import { extra, flags, instructions, masks } from "$lib/assets/opcodes.js";
-    import Instruction from "$lib/Instruction.svelte";
-    import { sortInstructions } from "$lib/sort-instructions.js";
+    import { extra, flags, instructions, masks } from "#lib/assets/opcodes.js";
+    import Instruction from "#lib/Instruction.svelte";
+    import { sortInstructions } from "#lib/sort-instructions.js";
 
-    import { version } from "$app/environment";
+    import { version } from "$app/env";
     import { onMount } from "svelte";
 
-    let filter = "";
-    let inputEl;
-    let sortColumn = null;
-    let sortDirection = 1;
+    let filter = $state("");
+    let inputEl = $state();
+    let sortColumn = $state(null);
+    let sortDirection = $state(1);
 
-    $: sortedInstructions = sortInstructions(instructions, sortColumn, sortDirection);
+    let sortedInstructions = $derived(sortInstructions(instructions, sortColumn, sortDirection));
 
     const sortBy = (column) => {
         if (sortColumn !== column) {

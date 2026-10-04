@@ -1,5 +1,7 @@
 {
-    "extends": "./.svelte-kit/tsconfig.json",
+    "extends": "$app/tsconfig",
+    "include": ["src", "*.js"],
+    "exclude": ["node_modules", "build", ".svelte-kit"],
     "compilerOptions": {
         "checkJs": true
     }
