@@ -23,9 +23,13 @@
         let colored = "";
         const colors = {
             r: "lightgrey",
+            c: "lightgrey",
+            p: "lightgrey",
             x: "lightgrey",
             s: "yellow",
             d: "cyan",
+            o: "lightgreen",
+            e: "lightgreen",
         };
         for (let i = 0; i < mask.length; ++i) {
             const c = mask[i];
@@ -37,26 +41,29 @@
         }
         return colored;
     };
-    const registers = {
+    const maskHints = {
+        ooo: mask === "11ooo110"
+            ? "000 (adi), 001 (aci), 010 (sui), 011 (sbi), 100 (ani), 101 (xri), 110 (ori), 111 (cpi)"
+            : "000 (add), 001 (adc), 010 (sub), 011 (sbb), 100 (ana), 101 (xra), 110 (ora), 111 (cmp)",
+        oo: mask === "000oo111"
+            ? "00 (rlc: left circular), 01 (rrc: right circular), 10 (ral: left through carry), 11 (rar: right through carry)"
+            : "00 (shld: store HL), 01 (lhld: load HL), 10 (sta: store A), 11 (lda: load A)",
+        e: "0 (di: disable interrupts), 1 (ei: enable interrupts)",
+        ccc: "000 (nz: Z=0), 001 (z: Z=1), 010 (nc: CY=0), 011 (c: CY=1), 100 (po: P=0), 101 (pe: P=1), 110 (p: S=0), 111 (m: S=1)",
         xxx: "000(0) to 111(7)",
         ddd: "000 (b), 001 (c), 010 (d), 011 (e), 100 (h), 101 (l), 110 (m), 111 (a)",
         sss: "000 (b), 001 (c), 010 (d), 011 (e), 100 (h), 101 (l), 110 (m), 111 (a)",
         rrr: "000 (b), 001 (c), 010 (d), 011 (e), 100 (h), 101 (l), 110 (m), 111 (a)",
+        pp: "00 (bc), 01 (de), 10 (hl), 11 (psw)",
         rr: "00 (bc), 01 (de), 10 (hl), 11 (sp)",
         r: "0 (bc), 1 (de)",
     };
     const parse_mask = (/** @type {string} */ mask) => {
-        let max = 0;
         const tag = (/** @type {string} */ key, /** @type {string} */ hint) =>
             `<span class="cursor-help" title="${hint}">${key}</span>`;
-        for (let register in registers) {
-            if (register.length >= max && mask.includes(register)) {
-                const hint = registers[register];
-                mask = mask.replace(register, tag(register, hint));
-                max = register.length;
-            }
-        }
-        return mask;
+        return mask.replace(/([a-z])\1*/g, (key) =>
+            maskHints[key] ? tag(key, maskHints[key]) : key,
+        );
     };
 </script>
 
