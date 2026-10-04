@@ -1,4 +1,7 @@
 // opcode,mnemonic,operands,tags,cycles,mask
+// Cycles are 8080 clock periods (T-states), excluding wait states.
+// Conditional timings are not taken / taken. Documented timings: Intel
+// 8080/8085 Assembly Language Programming Manual, Appendix A (8080 column).
 const instructions = [
     `00,NOP,,,4,`,
     `08,NOP?,,undocumented,4,`,
@@ -193,7 +196,7 @@ const instructions = [
     `BE,CMP,M,,7,`,
     `BF,CMP,A,,4,`,
     `C0,RNZ,,branching,5/11,`,
-    `C1,POP,B,stack,11,`,
+    `C1,POP,B,stack,10,`,
     `C2,JNZ,DATA16,branching,10,`,
     `C3,JMP,DATA16,branching,10,`,
     `CB,JMP?,DATA16,undocumented|branching,10,`,
@@ -213,7 +216,7 @@ const instructions = [
     `CE,ACI,DATA8,,7,`,
     `CF,RST,1,branching,11,`,
     `D0,RNC,,branching,5/11,`,
-    `D1,POP,D,stack,11,`,
+    `D1,POP,D,stack,10,`,
     `D2,JNC,DATA16,branching,10,`,
     `D3,OUT,DATA8,io,10,`,
     `D4,CNC,DATA16,branching,11/17,`,
@@ -227,7 +230,7 @@ const instructions = [
     `DE,SBI,DATA8,,7,`,
     `DF,RST,3,branching,11,`,
     `E0,RPO,,branching,5/11,`,
-    `E1,POP,H,stack,11,`,
+    `E1,POP,H,stack,10,`,
     `E2,JPO,DATA16,branching,10,`,
     `E3,XTHL,,stack,18,`,
     `E4,CPO,DATA16,branching,11/17,`,
@@ -242,7 +245,7 @@ const instructions = [
     `EE,XRI,DATA8,,7,`,
     `EF,RST,5,branching,11,`,
     `F0,RP,,branching,5/11,`,
-    `F1,POP,PSW,stack,11,`,
+    `F1,POP,PSW,stack,10,`,
     `F2,JP,DATA16,branching,10,`,
     `F3,DI,,interrupt,4,`,
     `F4,CP,DATA16,branching,11/17,`,
