@@ -1,5 +1,5 @@
 <script>
-    import { extra, flags, instructions, masks } from "#lib/assets/opcodes.js";
+    import { flags, instructions, masks } from "#lib/assets/opcodes.js";
     import Instruction from "#lib/Instruction.svelte";
     import { sortInstructions } from "#lib/sort-instructions.js";
     import { createInstructionSearch } from "#lib/search-instructions.js";
@@ -8,6 +8,7 @@
     import { onMount } from "svelte";
 
     let filter = $state("");
+    let showPseudocode = $state(false);
     let inputEl = $state();
     let sortColumn = $state(null);
     let sortDirection = $state(1);
@@ -37,12 +38,20 @@
 <div class="absolute top-4 left-4 right-4 text-left">
     <p class="text-lg font-bold">Intel 8080 / КР580 instructions</p>
     <div id="search-help">Search keywords or an instruction such as <code>mov b,c</code>. Use <code>-</code> to exclude, or narrow a field: <code>mov -arg:m</code>.</div>
-    <details class="mb-2">
+    <details>
         <summary class="cursor-pointer">Search examples</summary>
         <p>Terms are combined with AND and ignore case. Plain keywords match part of any searchable field; field filters match exact values.</p>
         <p><code>opcode:80</code> or <code>0x80</code> · <code>mnemonic:mov arg:a</code> · <code>arg1:b arg2:c</code> · <code>cycles:10</code> · <code>tag:branching -tag:undocumented</code></p>
         <p><code>mask:10ooorrr</code> · <code>flags:z flags:c</code> · <code>dec:128</code> · <code>bin:10000000</code> or <code>0b10000000</code></p>
         <p>Opcodes use hexadecimal. Cycles match either conditional timing; <code>cycles:11/17</code> matches the pair. Flags match affected flags.</p>
+    </details>
+    <details class="mb-2">
+        <summary class="cursor-pointer">Pseudocode notation</summary>
+        <p>Click <code>▶</code> next to an opcode to see what it does. The pseudocode is checked against the <a href="https://github.com/begoon/i8080-js">i8080-js</a> emulator for every opcode.</p>
+        <p><code>←</code> assigns; 8-bit registers wrap to 00–FF, pairs, SP and PC to 0000–FFFF. <code>[addr]</code> is the memory byte at addr, <code>M</code> is <code>[HL]</code>, <code>t</code> is an unbounded temporary.</p>
+        <p><code>data8</code> and <code>data16</code> are the bytes after the opcode. PC already points to the next instruction.</p>
+        <p><code>= ≠ &lt; ≤</code> compare; <code>and or not</code> are logical; <code>&amp; | ^ ~ &lt;&lt; &gt;&gt;</code> are bitwise. <code>sign(x)</code> is bit 7, <code>zero(x)</code> is x = 0, <code>parity(x)</code> is an even number of 1 bits in the low byte.</p>
+        <p><code>push(x)</code> and <code>pop()</code> are the 16-bit stack operations spelled out under PUSH and POP.</p>
     </details>
     <input
         bind:this={inputEl}
@@ -52,7 +61,10 @@
         aria-describedby="search-help"
         class="border-2 border-slate-200 mb-2 w-full"
     />
-    <p class="mb-2" role="status">{filteredInstructions.length} of {instructions.length} instructions</p>
+    <div class="mb-2 flex flex-wrap gap-x-6">
+        <p role="status">{filteredInstructions.length} of {instructions.length} instructions</p>
+        <label class="cursor-pointer"><input type="checkbox" bind:checked={showPseudocode} /> Show all pseudocode</label>
+    </div>
     <table class="table-auto border-collapse">
         <thead>
             <tr>
@@ -78,7 +90,7 @@
         </thead>
         <tbody>
             {#each sortedInstructions as instruction (instruction)}
-                <Instruction {instruction} {masks} {flags} extra={filter.trim() ? extra : null} />
+                <Instruction {instruction} {masks} {flags} showAll={showPseudocode} />
             {:else}
                 <tr><td colspan="10" class="py-4">No matching instructions. Try fewer terms or clear the search.</td></tr>
             {/each}

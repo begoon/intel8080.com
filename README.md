@@ -10,6 +10,7 @@ The table covers all 256 opcodes, including undocumented aliases, with hexadecim
 - Subtle row colors distinguish branching, stack, I/O, and interrupt instructions. Undocumented instructions have a reddish background, or a reddish border when another tag supplies the background.
 - Click **Opcode**, **Mnemonic**, **Cycles**, or **Tags** to cycle through ascending, descending, and no sorting. Only one column is active at a time; no sorting restores the original grouped order.
 - Search results update as you type, with a result count and an empty-state message.
+- Click `▶` next to an opcode, or tick **Show all pseudocode**, to see what the instruction does in a compact pseudocode with the row's operands filled in. **Pseudocode notation** on the page explains the syntax.
 
 Timings are 8080 clock periods (T-states), excluding wait states. Conditional timings such as `11/17` mean **not taken / taken**. Cycle sorting compares the first count, then the second.
 
@@ -59,12 +60,14 @@ make dev
 
 Open the local URL printed by Vite, normally `http://localhost:5173/`.
 
-Run the search tests:
+Run the tests:
 
 ```sh
 cd source
 bun run test
 ```
+
+The pseudocode lives in `source/src/lib/pseudocode.js`, one template per mnemonic. Its notation is executable: `pseudocode.test.js` translates every opcode's pseudocode to JavaScript and compares registers, flags, memory, I/O and cycle counts with the [i8080-js](https://github.com/begoon/i8080-js) emulator on random machine states. The test expects a checkout at `../i8080-js` next to this repository, or the path to its `i8080.js` in `I8080_JS`; without it, that test is skipped.
 
 ## Build and publish
 

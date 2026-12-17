@@ -1,5 +1,15 @@
 <script>
-    let { instruction, masks, flags, extra } = $props();
+    import { pseudocodeFor, splitComment, tokenize } from "#lib/pseudocode.js";
+
+    let { instruction, masks, flags, showAll = false } = $props();
+    let toggled = $state(false);
+    let expanded = $derived(showAll !== toggled);
+    let pseudocode = $derived(
+        pseudocodeFor(instruction).map((line) => {
+            const [code, comment] = splitComment(line);
+            return [tokenize(code), comment];
+        }),
+    );
 
     let [opcode, mnemonic, operands, tagList, cycles, explicitMask] =
         $derived(instruction.split(","));
@@ -67,8 +77,14 @@
 </script>
 
 <tr class="border-1" data-tag={mainTag} class:mixed-undocumented={mixedUndocumented}>
-    <td class="pl-2">
-        {opcode}
+    <td class="pl-1 whitespace-nowrap">
+        <button
+            class="toggle"
+            aria-expanded={expanded}
+            aria-label="{expanded ? 'Hide' : 'Show'} pseudocode for {opcode}"
+            title="Pseudocode"
+            onclick={() => (toggled = !toggled)}
+        ><span aria-hidden="true">▶</span></button>{opcode}
     </td>
     <td class="pl-2">
         {parseInt(opcode, 16).toString(10).padStart(3, "0")}
@@ -92,16 +108,16 @@
         {#if tags.length > 0}
             {tags.join(", ")}
         {/if}
-        {#if extra && extra[mnemonic]}
-            <div>
-                <p>Pseudocode:</p>
-                <pre class="text-sm">
-                    {#each extra[mnemonic] as line}<p>{line}</p>{/each}
-                </pre>
-            </div>
-        {/if}
     </td>
 </tr>
+{#if expanded}
+    <tr class="pseudocode" data-tag={mainTag}>
+        <td></td>
+        <td colspan="9" class="pl-2 pb-2">
+            <pre>{#each pseudocode as [code, comment], index}{#if index}{"\n"}{/if}{#each code as token}<span class="token-{token.kind}">{token.text}</span>{/each}{#if comment}<span class="comment">{comment}</span>{/if}{/each}</pre>
+        </td>
+    </tr>
+{/if}
 
 <style>
     tr[data-tag="branching"] {
@@ -130,5 +146,86 @@
 
     td {
         vertical-align: top;
+    }
+
+    .toggle {
+        width: 1.25em;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        cursor: pointer;
+    }
+
+    .toggle span {
+        display: inline-block;
+        font-size: 0.65em;
+        opacity: 0.7;
+        transition: transform 0.1s;
+    }
+
+    .toggle[aria-expanded="true"] span {
+        transform: rotate(90deg);
+    }
+
+    .toggle:focus:not(:focus-visible) {
+        outline: none;
+    }
+
+    .toggle:hover span {
+        opacity: 1;
+    }
+
+    tr.pseudocode {
+        border-left: 1px solid;
+        border-right: 1px solid;
+        border-bottom: 1px solid;
+    }
+
+    pre {
+        margin: 0;
+        font-size: 0.85rem;
+        white-space: pre-wrap;
+    }
+
+    .comment {
+        color: #6b7280;
+        font-style: italic;
+    }
+
+    .token-keyword {
+        color: #a626a4;
+        font-weight: bold;
+    }
+
+    .token-register {
+        color: #0550ae;
+        font-weight: bold;
+    }
+
+    .token-flag {
+        color: #b45309;
+        font-weight: bold;
+    }
+
+    .token-number {
+        color: #0a7f3f;
+    }
+
+    .token-function {
+        color: #7c3aed;
+    }
+
+    .token-operand {
+        color: #be123c;
+    }
+
+    .token-temp {
+        color: #0e7490;
+        font-style: italic;
+    }
+
+    .token-assign {
+        color: #6b7280;
     }
 </style>

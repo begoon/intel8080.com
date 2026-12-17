@@ -354,20 +354,4 @@ const flags = {
     ORI: "S Z A P C",
     CPI: "S Z A P C",
 };
-const extra = {
-    DAA: [
-        "cpu_cycles = 4;",
-        "var carry = CF;",
-        "var add = 0;",
-        "const a = A;",
-        "if (HF || (a & 0x0f) > 9) add = 0x06;",
-        "if (CF || (a >> 4) > 9 || ((a >> 4) >= 9 && (a & 0xf) > 9)) {",
-        "    add |= 0x60;",
-        "    carry = 1;",
-        "}",
-        "ACI(0)", // add $00 to A with CF
-        "PF = parity_table[A];",
-        "CF = carry;",
-    ],
-};
-export { instructions, masks, flags, extra };
+export { instructions, masks, flags };
