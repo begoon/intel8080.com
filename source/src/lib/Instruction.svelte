@@ -168,8 +168,13 @@
         transform: rotate(90deg);
     }
 
-    .toggle:focus:not(:focus-visible) {
+    .toggle:focus {
         outline: none;
+    }
+
+    .toggle:focus-visible span {
+        opacity: 1;
+        text-shadow: 0 0 2px currentColor;
     }
 
     .toggle:hover span {
